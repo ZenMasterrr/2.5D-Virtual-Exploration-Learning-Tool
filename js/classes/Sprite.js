@@ -7,6 +7,8 @@ class Sprite {
     frameBuffer = 2,
     loop = true,
     autoplay = true,
+    destWidth,
+    destHeight,
   }) {
     this.position = position
     this.image = new Image()
@@ -25,6 +27,10 @@ class Sprite {
     this.loop = loop
     this.autoplay = autoplay
     this.currentAnimation
+
+    // destination render size overrides (optional)
+    this.destWidth = destWidth
+    this.destHeight = destHeight
 
     if (this.animations) {
       for (let key in this.animations) {
@@ -53,8 +59,8 @@ class Sprite {
       cropbox.height,
       this.position.x,
       this.position.y,
-      this.width,
-      this.height
+      this.destWidth ?? this.width,
+      this.destHeight ?? this.height
     )
 
     this.updateFrames()

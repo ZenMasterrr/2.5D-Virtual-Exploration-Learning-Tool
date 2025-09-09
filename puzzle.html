@@ -1,0 +1,243 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Binary Tree Treasure Map</title>
+  <style>
+    :root {
+      --glass: rgba(0,0,0,0.55);
+      --stroke: rgba(255,255,255,0.18);
+      --text: #e5e7eb;
+      --accent: #f59e0b;
+      --good: #16a34a;
+      --bad: #ef4444;
+    }
+    * { box-sizing: border-box; }
+    html, body { height: 100%; }
+    body {
+      margin: 0;
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+      background: #0b1220 url('./img/puzzle_bg.jpg') center/cover no-repeat fixed;
+    }
+    header {
+      display:flex; align-items:center; justify-content:space-between;
+      padding:12px 16px; 
+      background: rgba(0,0,0,0.7);
+      border-bottom: 1px solid #1f2937;
+      backdrop-filter: blur(6px) saturate(140%);
+    }
+    a.btn { color:var(--text); text-decoration:none; border:1px solid #374151; padding:6px 10px; border-radius:8px; background:#0f172a; }
+    main { max-width: 1100px; margin: 24px auto; padding: 0 16px; }
+    .hud { display:flex; gap:8px; align-items:center; flex-wrap:wrap; margin-bottom:12px; }
+    .badge { background: var(--glass); border:1px solid var(--stroke); padding:6px 10px; border-radius:999px; backdrop-filter: blur(4px) saturate(140%); box-shadow: inset 0 2px 6px rgba(0,0,0,0.25); }
+    .panel { background: var(--glass); border:1px solid var(--stroke); border-radius:12px; padding:12px; backdrop-filter: blur(6px) saturate(140%); }
+    .grid { display:grid; grid-template-columns: 1fr 340px; gap:16px; }
+    canvas { width:100%; height:540px; display:block; background: rgba(15,23,42,0.35); border:1px solid #1f2937; border-radius:12px; }
+    .controls { display:flex; gap:10px; }
+    button.primary { background: var(--accent); color:#111827; border:none; padding:10px 14px; border-radius:10px; font-weight:700; cursor:pointer; }
+    button.ghost { background: transparent; color: var(--text); border:1px solid #475569; padding:8px 12px; border-radius:10px; cursor:pointer; }
+    .status { min-height: 24px; font-weight:600; }
+    .ok { color: var(--good); }
+    .bad { color: var(--bad); }
+    .hint pre { margin:6px 0 0 0; white-space: pre-wrap; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", "Courier New", monospace; }
+  </style>
+</head>
+<body>
+  <header>
+    <div style="font-weight:800; font-size:18px;">� Binary Tree Treasure Map</div>
+    <a class="btn" href="index.html">← Back to Game</a>
+  </header>
+  <main>
+    <div class="hud">
+      <span class="badge">Goal: Follow the safe path to the 💎 treasure</span>
+      <span class="badge">Clue: Inorder traversal = Left → Node → Right</span>
+    </div>
+    <div class="grid">
+      <div class="panel">
+        <canvas id="treeCanvas" width="980" height="540"></canvas>
+        <div style="display:flex; align-items:center; justify-content:space-between; margin-top:10px; gap:12px; flex-wrap:wrap;">
+          <div class="controls">
+            <button id="leftBtn" class="primary">Go Left ⬅️</button>
+            <button id="rightBtn" class="primary">Go Right ➡️</button>
+            <button id="restartBtn" class="ghost">↻ Restart</button>
+          </div>
+          <div class="status" id="status"></div>
+        </div>
+      </div>
+      <div class="panel hint">
+        <div style="display:flex; align-items:center; justify-content:space-between; gap:8px;">
+          <div style="font-weight:700;">Hint Scroll</div>
+          <button id="toggleHint" class="ghost">Show Hint</button>
+        </div>
+        <div id="hintBody" style="display:none; margin-top:8px;">
+          <div>Perform an inorder traversal of the tree. The treasure node is marked in the sequence.</div>
+          <pre id="inorderOut"></pre>
+          <div style="margin-top:6px; font-size:13px; color:#cbd5e1;">Tip: If you know which node is the treasure in the inorder order, derive its root→leaf path.</div>
+        </div>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    class Node {
+      constructor(id, label) {
+        this.id = id; this.label = label;
+        this.left = null; this.right = null;
+        this.x = 0; this.y = 0;
+      }
+    }
+
+    function buildSampleTree() {
+    
+      const nodes = 'ABCDEFG'.split('').map((ch, i) => new Node(i, ch));
+      const [A,B,C,D,E,F,G] = nodes;
+      A.left=B; A.right=C; B.left=D; B.right=E; C.left=F; C.right=G;
+      // layout
+      const levels = [[A],[B,C],[D,E,F,G]];
+      const W = 980, H = 540; const top=70, vGap=180;
+      levels.forEach((row, ri) => {
+        const y = top + ri*vGap;
+        const cols = row.length;
+        row.forEach((n, ci) => {
+          const x = (W/(cols+1))*(ci+1);
+          n.x = x; n.y = y;
+        });
+      });
+      return { root: A, nodes, leaves: [D,E,F,G] };
+    }
+
+    function inorder(node, out=[]) {
+      if (!node) return out;
+      inorder(node.left, out);
+      out.push(node);
+      inorder(node.right, out);
+      return out;
+    }
+
+    function pathTo(root, targetId) {
+      const path = [];
+      function dfs(n) {
+        if (!n) return false;
+        if (n.id === targetId) return true;
+        path.push('L'); if (dfs(n.left)) return true; path.pop();
+        path.push('R'); if (dfs(n.right)) return true; path.pop();
+        return false;
+      }
+      dfs(root);
+      return path;
+    }
+
+    const canvas = document.getElementById('treeCanvas');
+    const ctx = canvas.getContext('2d');
+
+    function drawTree(root, current, treasureId, showTreasure=false) {
+      ctx.clearRect(0,0,canvas.width,canvas.height);
+      ctx.lineWidth = 2;
+      ctx.strokeStyle = 'rgba(255,255,255,0.25)';
+
+     
+      const all = inorder(root, []); 
+      all.forEach(n => {
+        if (n.left) { drawEdge(n, n.left); }
+        if (n.right) { drawEdge(n, n.right); }
+      });
+
+      all.forEach(n => {
+        const isCurrent = n === current;
+        const isTreasure = n.id === treasureId;
+        drawNode(n, {
+          fill: isCurrent ? 'rgba(59,130,246,0.9)' : 'rgba(15,23,42,0.8)',
+          stroke: isCurrent ? 'rgba(147,197,253,0.9)' : 'rgba(255,255,255,0.35)',
+          labelColor: '#e5e7eb',
+          badge: showTreasure && isTreasure ? '💎' : '',
+        });
+      });
+    }
+
+    function drawEdge(a, b) {
+      ctx.beginPath();
+      ctx.moveTo(a.x, a.y+22);
+      ctx.lineTo(b.x, b.y-22);
+      ctx.stroke();
+    }
+    function drawNode(n, style) {
+      const r = 22;
+      ctx.fillStyle = style.fill; ctx.strokeStyle = style.stroke;
+      ctx.beginPath(); ctx.arc(n.x, n.y, r, 0, Math.PI*2); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = style.labelColor; ctx.font = 'bold 14px ui-sans-serif, system-ui'; ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(n.label, n.x, n.y);
+      if (style.badge) { ctx.font='16px emoji'; ctx.fillText(style.badge, n.x, n.y-32); }
+    }
+
+    const tree = buildSampleTree();
+    const treasure = tree.leaves[Math.floor(Math.random()*tree.leaves.length)];
+    const safePath = pathTo(tree.root, treasure.id); 
+    let current = tree.root;
+
+    const statusEl = document.getElementById('status');
+    const leftBtn = document.getElementById('leftBtn');
+    const rightBtn = document.getElementById('rightBtn');
+    const restartBtn = document.getElementById('restartBtn');
+
+    function reset(msg='') {
+      current = tree.root;
+      statusEl.textContent = msg;
+      statusEl.className = 'status';
+      drawTree(tree.root, current, treasure.id, false);
+    }
+
+    function checkEnd() {
+      if (!current.left && !current.right) {
+        if (current.id === treasure.id) {
+          statusEl.innerHTML = 'You found the treasure! <span class="ok">Success</span> 💎';
+          statusEl.className = 'status ok';
+          drawTree(tree.root, current, treasure.id, true);
+        } else {
+          statusEl.innerHTML = 'A trap! <span class="bad">Wrong leaf</span> ☠️ — try the inorder clue.';
+          statusEl.className = 'status bad';
+          drawTree(tree.root, current, treasure.id, false);
+        }
+        return true;
+      }
+      return false;
+    }
+
+    function step(dir) {
+      if (dir === 'L') {
+        if (!current.left) { statusEl.textContent = 'No left path from here.'; statusEl.className='status bad'; return; }
+        current = current.left;
+      } else {
+        if (!current.right) { statusEl.textContent = 'No right path from here.'; statusEl.className='status bad'; return; }
+        current = current.right;
+      }
+      drawTree(tree.root, current, treasure.id, false);
+      if (!checkEnd()) {
+        const i = current === tree.root ? 0 : -1;
+        statusEl.textContent = 'Moving...'; statusEl.className='status';
+      }
+    }
+
+    leftBtn.onclick = () => step('L');
+    rightBtn.onclick = () => step('R');
+    restartBtn.onclick = () => reset('Reset. Start at the root.');
+
+    const toggleHint = document.getElementById('toggleHint');
+    const hintBody = document.getElementById('hintBody');
+    const inorderOut = document.getElementById('inorderOut');
+
+    toggleHint.onclick = () => {
+      const show = hintBody.style.display !== 'block';
+      hintBody.style.display = show ? 'block' : 'none';
+      toggleHint.textContent = show ? 'Hide Hint' : 'Show Hint';
+      if (show) {
+        const seq = inorder(tree.root).map(n => n.id === treasure.id ? n.label + ' (💎)' : n.label);
+        inorderOut.textContent = 'Inorder sequence: ' + seq.join('  ');
+      }
+    };
+
+    reset('Start at the root. Use Left/Right to navigate.');
+  </script>
+</body>
+</html>

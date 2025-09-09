@@ -27,3 +27,9 @@ const collisionsLevel3 = [
   250, 0, 0, 0, 250, 250, 250, 250, 250, 250, 250, 250, 250, 250, 250, 250, 250,
   0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
 ]
+
+// Level 4: houses street (flat ground)
+const collisionsLevel4 = [
+  ...new Array(16 * 8).fill(0), // first 8 rows empty
+  ...new Array(16).fill(292), // ground on the bottom row
+]

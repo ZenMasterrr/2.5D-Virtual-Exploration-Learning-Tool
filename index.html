@@ -1,9 +1,101 @@
 <style>
   body {
     background: black;
+    margin: 0;
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    width: 100vw;   
+    height: 100vh; 
+    image-rendering: pixelated; 
+  }
+  #travelBar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    gap: 24px;
+    padding: 10px 16px;
+    color: #eaeaea;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    font-weight: 600;
+    z-index: 10;
+    pointer-events: auto; 
+  }
+  #travelBar .badge {
+    pointer-events: none; 
+    background: rgba(0,0,0,0.55);
+    border: 1px solid rgba(255,255,255,0.18);
+    padding: 6px 10px;
+    border-radius: 999px;
+    backdrop-filter: saturate(140%) blur(4px);
+    box-shadow: 0 2px 6px rgba(0,0,0,0.25) inset, 0 1px 0 rgba(255,255,255,0.05);
+  }
+  
+  #storyOverlay {
+    position: fixed;
+    inset: 0;
+    display: none; 
+    align-items: flex-end;
+    justify-content: center;
+    pointer-events: none; 
+    z-index: 20; 
+  }
+  #storyBox {
+    width: min(900px, 90vw);
+    margin: 24px auto;
+    background: rgba(0,0,0,0.75);
+    border: 2px solid rgba(255,255,255,0.2);
+    border-radius: 12px;
+    color: #f0f0f0;
+    padding: 16px 20px 12px;
+    font-family: system-ui, -apple-system, Segoe UI, Roboto, Arial, sans-serif;
+    line-height: 1.4;
+    pointer-events: auto;
+  }
+  #storyHeader {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 8px;
+  }
+  #skipBtn {
+    background: #ffcc00;
+    color: #222;
+    border: none;
+    border-radius: 8px;
+    padding: 6px 12px;
+    font-weight: 600;
+    cursor: pointer;
   }
 </style>
+<div id="startMenu" style="position:fixed;inset:0;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at center, rgba(0,0,0,0.85), rgba(0,0,0,0.95));z-index:30;">
+  <div style="text-align:center;color:#eaeaea;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;max-width:600px;padding:24px;">
+    <h1 style="margin:0 0 8px 0;font-size:36px;">Virtual Frontier</h1>
+    <p style="margin:0 0 16px 0;opacity:0.85;">Press Start to begin your journey.</p>
+    <button id="startBtn" type="button" style="padding:10px 18px;border-radius:10px;border:1px solid rgba(255,255,255,0.2);background:#ffcc00;color:#111;font-weight:700;cursor:pointer;">Start</button>
+  </div>
+</div>
+<div id="travelBar">
+  <span class="badge">City: <span id="currentCity">Lucknow</span></span>
+  <span class="badge">Budget: <span id="budget">—</span></span>
+  <span class="badge">Next: <span id="nextPlace">—</span></span>
+  <button id="puzzleBtn" type="button" style="margin-left:auto; padding:6px 12px; border-radius:8px; border:1px solid rgba(255,255,255,0.2); background: rgba(0,0,0,0.55); color:#eaeaea; cursor:pointer; display:none;">Puzzles</button>
+</div>
 <canvas></canvas>
+
+<div id="storyOverlay">
+  <div id="storyBox">
+    <div id="storyHeader">
+      <div>Chapter: Dreams</div>
+      <button id="skipBtn" type="button">Skip</button>
+    </div>
+    <div id="storyText"></div>
+  </div>
+</div>
 
 <script
   src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.11.1/gsap.min.js"
